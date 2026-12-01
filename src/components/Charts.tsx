@@ -31,7 +31,7 @@ export function StepsChart({ days }: { days: DayMetrics[] }) {
   }));
 
   return (
-    <ResponsiveContainer width="100%" height={260}>
+    <ResponsiveContainer width="100%" height={190}>
       <AreaChart data={data} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
         <defs>
           <linearGradient id="stepsFill" x1="0" y1="0" x2="0" y2="1">
@@ -71,7 +71,7 @@ export function SleepChart({ days }: { days: DayMetrics[] }) {
   }));
 
   return (
-    <ResponsiveContainer width="100%" height={230}>
+    <ResponsiveContainer width="100%" height={170}>
       <BarChart data={data} margin={{ top: 8, right: 4, left: -26, bottom: 0 }}>
         <CartesianGrid stroke="#1b2329" vertical={false} />
         <XAxis dataKey="date" {...axis} minTickGap={24} />
@@ -94,7 +94,7 @@ export function HrvChart({ days }: { days: DayMetrics[] }) {
   }));
 
   return (
-    <ResponsiveContainer width="100%" height={230}>
+    <ResponsiveContainer width="100%" height={170}>
       <LineChart data={data} margin={{ top: 8, right: 8, left: -26, bottom: 0 }}>
         <CartesianGrid stroke="#1b2329" vertical={false} />
         <XAxis dataKey="date" {...axis} minTickGap={24} />

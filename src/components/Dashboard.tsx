@@ -33,11 +33,6 @@ type Props = {
 
 const ranges = [7, 30, 90] as const;
 
-function average(values: number[]): number | undefined {
-  const usable = values.filter((value) => Number.isFinite(value));
-  return usable.length ? usable.reduce((sum, value) => sum + value, 0) / usable.length : undefined;
-}
-
 function Delta({ value }: { value: number | null }) {
   if (value === null) return <div className="metric-delta">No comparison yet</div>;
   const positive = value >= 0;
@@ -80,7 +75,6 @@ export default function Dashboard({ days, mode, lastIngestAt }: Props) {
       value: formatNumber(latest.steps),
       unit: "steps",
       delta: changePercent(latest.steps, previous?.steps),
-      footnote: `avg ${formatNumber(average(visible.map((d) => d.steps ?? NaN)))}`,
     },
     {
       label: "Sleep",
@@ -88,7 +82,6 @@ export default function Dashboard({ days, mode, lastIngestAt }: Props) {
       value: formatMinutes(sleep),
       unit: "",
       delta: changePercent(sleep, previous ? sleepMinutes(previous) : undefined),
-      footnote: `${formatMinutes(latest.sleep?.deep)} deep`,
     },
     {
       label: "Active energy",
@@ -96,7 +89,6 @@ export default function Dashboard({ days, mode, lastIngestAt }: Props) {
       value: formatNumber(latest.activeEnergyKcal),
       unit: "kcal",
       delta: changePercent(latest.activeEnergyKcal, previous?.activeEnergyKcal),
-      footnote: `avg ${formatNumber(average(visible.map((d) => d.activeEnergyKcal ?? NaN)))}`,
     },
     {
       label: "Resting HR",
@@ -104,7 +96,6 @@ export default function Dashboard({ days, mode, lastIngestAt }: Props) {
       value: formatNumber(latest.heartRate?.resting),
       unit: "bpm",
       delta: changePercent(latest.heartRate?.resting, previous?.heartRate?.resting),
-      footnote: `avg ${formatNumber(average(visible.map((d) => d.heartRate?.resting ?? NaN)))}`,
     },
     {
       label: "HRV",
@@ -112,7 +103,6 @@ export default function Dashboard({ days, mode, lastIngestAt }: Props) {
       value: formatNumber(latest.hrvMs),
       unit: "ms",
       delta: changePercent(latest.hrvMs, previous?.hrvMs),
-      footnote: `avg ${formatNumber(average(visible.map((d) => d.hrvMs ?? NaN)))}`,
     },
     {
       label: "Exercise",
@@ -120,7 +110,6 @@ export default function Dashboard({ days, mode, lastIngestAt }: Props) {
       value: formatNumber(latest.exerciseMinutes),
       unit: "min",
       delta: changePercent(latest.exerciseMinutes, previous?.exerciseMinutes),
-      footnote: `${latest.workouts?.length ?? 0} workout${latest.workouts?.length === 1 ? "" : "s"}`,
     },
   ];
 
@@ -164,10 +153,7 @@ export default function Dashboard({ days, mode, lastIngestAt }: Props) {
           <div>
             <p className="eyebrow">Today&apos;s readiness</p>
             <h2 className="hero-title">{recoveryLabel(score)}</h2>
-            <p className="hero-copy">
-              Recovery blends HRV, sleep duration and resting heart rate so you can see whether to
-              push or recover.
-            </p>
+            <p className="hero-copy">HRV, sleep and resting heart rate in one readiness score.</p>
             <div className="hero-stats">
               <div className="hero-stat">
                 <span>Sleep</span>
@@ -188,9 +174,7 @@ export default function Dashboard({ days, mode, lastIngestAt }: Props) {
         <div className="card">
           <p className="eyebrow">Today&apos;s strain</p>
           <h2 className="hero-title">{strain.toFixed(1)}<span style={{ fontSize: 14, color: "#8b9792" }}> / 21</span></h2>
-          <p className="hero-copy">
-            Built from active energy, exercise time and logged workouts.
-          </p>
+          <p className="hero-copy">Active energy, exercise time and logged workouts.</p>
           <div className="strain-track">
             <div className="strain-fill" style={{ width: `${Math.min(100, (strain / 21) * 100)}%` }} />
           </div>
@@ -219,7 +203,7 @@ export default function Dashboard({ days, mode, lastIngestAt }: Props) {
       </section>
 
       <section className="metric-grid">
-        {cards.map(({ label, icon: Icon, value, unit, delta, footnote }) => (
+        {cards.map(({ label, icon: Icon, value, unit, delta }) => (
           <div className="card metric-card" key={label}>
             <div className="metric-top">
               <span className="metric-icon"><Icon /></span>
@@ -230,7 +214,6 @@ export default function Dashboard({ days, mode, lastIngestAt }: Props) {
               {unit && <span className="metric-unit">{unit}</span>}
             </div>
             <Delta value={delta} />
-            <div className="metric-delta" style={{ opacity: 0.6 }}>{footnote}</div>
           </div>
         ))}
       </section>
