@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pulse — Apple Health dashboard
 
-## Getting Started
+A single-user Next.js dashboard for daily Apple Watch health metrics. A collector (iOS Shortcuts, Health Auto Export, or a one-off Health export) sends JSON to `POST /api/ingest`; the app stores it in Supabase and renders reports.
 
-First, run the development server:
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. With no Supabase credentials the app uses deterministic **demo data**, so the UI is immediately usable.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Connect real data
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a Supabase project.
+2. Run [`supabase/schema.sql`](./supabase/schema.sql) in the SQL editor.
+3. Copy `.env.example` to `.env.local` and fill in:
+   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
+   - `INGEST_API_KEY` (generate with `openssl rand -hex 32`)
+   - optional `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD` for HTTP Basic auth
+   - `NEXT_PUBLIC_APP_URL` (local URL now, deployed URL later)
+4. Restart the dev server. The badge on the overview page changes to **Live data**.
 
-## Learn More
+## Ingest API
 
-To learn more about Next.js, take a look at the following resources:
+`POST /api/ingest` with `Authorization: Bearer <INGEST_API_KEY>` (or `x-api-key`). Accepted shapes:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `{ "days": [{ "date": "YYYY-MM-DD", "steps": 8000, ... }] }`
+- `{ "samples": [{ "type": "stepCount", "value": 8000, "startAt": "...", "endAt": "..." }] }`
+- `{ "data": { "Step Count": [{ "date": "...", "qty": 8000, "unit": "count" }] } }` (Health Auto Export)
+- a single day object with a `date` field
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Raw samples are rolled up into daily summaries. Sleep samples using `asleepDeep`, `asleepCore`, `asleepREM` and `awake` values are grouped into stages.
 
-## Deploy on Vercel
+See `/setup` in the app for the full Shortcuts walkthrough and JSON templates.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Backfill from an Apple Health export
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+In the Health app: Profile → **Export All Health Data**. Unzip it, then:
+
+```bash
+npm run import:health -- ~/Downloads/export/export.xml
+```
+
+## Deploy
+
+Deploy to Vercel and add the same environment variables to the project. Set `NEXT_PUBLIC_APP_URL` to the deployed URL before configuring the Shortcut.
+
+## Notes
+
+- No Apple Developer account is required — the app receives data via JSON, it does not read HealthKit directly.
+- Supabase tables have RLS enabled; all access goes through the server-side service role key.
+- Workouts are stored and listed, but dedicated workout analysis is next on the roadmap.
